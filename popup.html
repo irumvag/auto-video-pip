@@ -16,6 +16,8 @@
     </label>
   </header>
 
+  <p class="about">Play a video, then switch tabs or apps: it floats on top automatically and returns when you come back. Choose below how it behaves.</p>
+
   <button id="toggleNow" class="primary">Picture-in-Picture now <kbd>Alt+P</kbd></button>
 
   <section id="opts">
@@ -40,7 +42,11 @@
       <span class="switch"><input type="checkbox" id="ignoreMuted"><span></span></span></label>
 
     <h2>Controls</h2>
-    <label class="row"><span><b>Skip buttons</b><small>Seconds for back / forward in PiP</small></span>
+    <label class="row"><span><b>Show skip buttons</b><small>Back / forward buttons in the PiP window</small></span>
+      <span class="switch"><input type="checkbox" id="showSkip"><span></span></span></label>
+    <label class="row"><span><b>Show restart / next</b><small>Restart the video or jump to the next one</small></span>
+      <span class="switch"><input type="checkbox" id="showTrack"><span></span></span></label>
+    <label class="row"><span><b>Skip length</b><small>Seconds for back / forward in PiP</small></span>
       <select id="skipSeconds"><option>5</option><option>10</option><option>15</option><option>30</option></select></label>
 
     <h2>This site</h2>

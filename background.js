@@ -2,7 +2,7 @@
 const DEFAULTS = {
   enabled: true, onTabSwitch: true, onAppSwitch: true, autoReturn: true,
   keepPlaying: true, reliableMode: true, skipSeconds: 10, blockedSites: [],
-  minDuration: 0, ignoreMuted: false,
+  minDuration: 0, ignoreMuted: false, showSkip: true, showTrack: false,
 };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const settings = () => chrome.storage.sync.get(DEFAULTS);
@@ -48,6 +48,7 @@ async function withGesture(tabId, expression) {
 const pushCfg = (tabId, s) => call(tabId, "__pipSetCfg", {
   keepPlaying: s.keepPlaying, skipSeconds: s.skipSeconds,
   minDuration: s.minDuration, ignoreMuted: s.ignoreMuted,
+  showSkip: s.showSkip, showTrack: s.showTrack,
 });
 
 const busy = new Set();
@@ -130,8 +131,31 @@ async function badge() {
 chrome.storage.onChanged.addListener(badge);
 chrome.runtime.onStartup.addListener(badge);
 
+// Remember which tab is active in each window, so the very first switch already works.
+async function seedActiveTabs() {
+  const tabs = await chrome.tabs.query({ active: true });
+  const active = {};
+  for (const t of tabs) active[t.windowId] = t.id;
+  const win = await chrome.windows.getLastFocused().catch(() => null);
+  await saveState({ active, focusedWin: win ? win.id : null });
+}
+
+// Add the page script to tabs that were already open before install/update,
+// so users don't have to reload anything.
+async function injectIntoOpenTabs() {
+  const tabs = await chrome.tabs.query({ url: ["http://*/*", "https://*/*"] });
+  await Promise.all(tabs.map((t) =>
+    chrome.scripting.executeScript({
+      target: { tabId: t.id, allFrames: true }, world: "MAIN", files: ["content.js"],
+    }).catch(() => {})));
+}
+
+chrome.runtime.onStartup.addListener(seedActiveTabs);
+
 chrome.runtime.onInstalled.addListener((details) => {
   badge();
+  seedActiveTabs();
+  injectIntoOpenTabs();
   chrome.contextMenus.removeAll(() => {
     chrome.contextMenus.create({ id: "pip-video", title: "Picture-in-Picture", contexts: ["video"] });
   });

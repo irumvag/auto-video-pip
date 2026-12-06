@@ -22,6 +22,11 @@
     if (e.target === last) wantPip = false;
   }, true);
 
+  // Injected into a page where a video is already playing (e.g. right after install)
+  for (const v of document.querySelectorAll("video")) {
+    if (!v.paused && !v.ended) { last = v; wantPip = true; break; }
+  }
+
   function pick() {
     if (last && last.isConnected) return last;
     const vids = [...document.querySelectorAll("video")].filter((v) => !v.paused && v.readyState > 1);
@@ -31,7 +36,7 @@
 
   // Settings pushed in by background.js
   window.__pipCfg = window.__pipCfg || { keepPlaying: true, skipSeconds: 10, minDuration: 0, ignoreMuted: false };
-  window.__pipSetCfg = (c) => { Object.assign(window.__pipCfg, c); };
+  window.__pipSetCfg = (c) => { Object.assign(window.__pipCfg, c); registerAll(); };
 
   // Filters: skip short clips/ads and (optionally) muted autoplay videos.
   function worthIt(v) {
@@ -78,8 +83,15 @@
     set("enterpictureinpicture", () => window.__pipEnter().catch(() => {}));
     const cur = () => document.pictureInPictureElement || pick();
     const step = () => window.__pipCfg.skipSeconds || 10;
-    set("seekbackward", () => { const v = cur(); if (v) v.currentTime = Math.max(0, v.currentTime - step()); });
-    set("seekforward", () => { const v = cur(); if (v) v.currentTime += step(); });
+    const c = window.__pipCfg;
+    // Skip back / forward buttons (user's choice)
+    set("seekbackward", c.showSkip === false ? null : () => { const v = cur(); if (v) v.currentTime = Math.max(0, v.currentTime - step()); });
+    set("seekforward", c.showSkip === false ? null : () => { const v = cur(); if (v) v.currentTime += step(); });
+    // Restart / next buttons (user's choice). "Next" jumps to the end so the site plays its next video.
+    if (c.showTrack) {
+      set("previoustrack", () => { const v = cur(); if (v) v.currentTime = 0; });
+      set("nexttrack", () => { const v = cur(); if (v && isFinite(v.duration)) v.currentTime = v.duration - 0.1; });
+    }
   };
   registerAll();
   document.addEventListener("playing", registerAll, true);

@@ -1,7 +1,7 @@
 const DEFAULTS = {
   enabled: true, onTabSwitch: true, onAppSwitch: true, autoReturn: true,
   keepPlaying: true, reliableMode: true, skipSeconds: 10, blockedSites: [],
-  minDuration: 0, ignoreMuted: false,
+  minDuration: 0, ignoreMuted: false, showSkip: true, showTrack: false,
 };
 const $ = (id) => document.getElementById(id);
 
@@ -12,7 +12,7 @@ const $ = (id) => document.getElementById(id);
   try { host = new URL(tab.url).hostname; } catch (e) {}
   $("host").textContent = host || "This page";
 
-  for (const k of ["enabled", "onTabSwitch", "onAppSwitch", "autoReturn", "keepPlaying", "ignoreMuted"]) {
+  for (const k of ["enabled", "onTabSwitch", "onAppSwitch", "autoReturn", "keepPlaying", "ignoreMuted", "showSkip", "showTrack"]) {
     $(k).checked = s[k];
     $(k).onchange = () => chrome.storage.sync.set({ [k]: $(k).checked }).then(refresh);
   }

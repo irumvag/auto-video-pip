@@ -14,7 +14,8 @@ A Chrome extension that floats your video in **Picture-in-Picture** when you swi
 - **Per-site control**: turn auto PiP off for any website.
 - **Shortcut**: `Alt+P` toggles Picture-in-Picture (change it at `chrome://extensions/shortcuts`).
 - **Right-click menu**: right-click any video → *Picture-in-Picture*.
-- **Configurable skip**: back/forward buttons in the PiP window jump 5–30 seconds.
+- **Choose your PiP buttons**: show or hide skip back/forward and restart/next, and pick the skip length (5–30 s).
+- **Works right after install**: already-open tabs and playing videos are picked up, no reload needed.
 - **Reliable mode** (on by default): opens PiP every time, even without a recent click on the page.
 
 ## Install (development)

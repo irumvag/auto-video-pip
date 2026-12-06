@@ -6,7 +6,9 @@ header { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
 header img { width: 36px; height: 36px; }
 header div { flex: 1; }
 h1 { font-size: 15px; margin: 0; }
-#status { margin: 2px 0 0; color: var(--muted); font-size: 12px; }
+.about { margin: 0 0 12px; padding: 9px 11px; background: var(--card); border: 1px solid var(--line); border-radius: 10px;
+  color: var(--muted); font-size: 12px; line-height: 1.45; }
+#status {margin: 2px 0 0; color: var(--muted); font-size: 12px; }
 #status.on { color: #6ee7a8; }
 h2 { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 14px 2px 6px; }
 .primary { width: 100%; padding: 10px; border: 0; border-radius: 10px; background: var(--accent); color: #fff;
