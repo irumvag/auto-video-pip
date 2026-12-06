@@ -9,7 +9,7 @@ Auto Video PiP does **not** collect, store, transmit, sell or share any personal
 - **Web pages you visit**: only to find a playing `<video>` element and open or close Picture-in-Picture for it. Page content is never read, recorded or sent anywhere.
 - **Tab and window focus**: to know when you leave or return to a tab. This is used in memory only.
 - **Settings**: your preferences (toggles, filters, sites you turned off) are saved with `chrome.storage.sync`, which Chrome may sync to your own Google account. The developer never receives them.
-- **Debugger ("Reliable mode", off by default)**: only if you turn it on, the extension briefly attaches to the tab you just left only to start Picture-in-Picture, then detaches. It does not inspect network traffic or page data.
+- **Debugger ("Reliable mode", on by default, can be turned off)**: the extension briefly attaches to the tab you just left only to start Picture-in-Picture, then detaches. It does not inspect network traffic or page data.
 
 ## Third parties
 

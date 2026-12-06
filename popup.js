@@ -1,6 +1,6 @@
 const DEFAULTS = {
   enabled: true, onTabSwitch: true, onAppSwitch: true, autoReturn: true,
-  keepPlaying: true, forceMode: false, skipSeconds: 10, blockedSites: [],
+  keepPlaying: true, reliableMode: true, skipSeconds: 10, blockedSites: [],
   minDuration: 0, ignoreMuted: false,
 };
 const $ = (id) => document.getElementById(id);
@@ -17,8 +17,8 @@ const $ = (id) => document.getElementById(id);
     $(k).onchange = () => chrome.storage.sync.set({ [k]: $(k).checked }).then(refresh);
   }
 
-  $("forceMode").checked = s.forceMode;
-  $("forceMode").onchange = () => chrome.storage.sync.set({ forceMode: $("forceMode").checked });
+  $("reliableMode").checked = s.reliableMode;
+  $("reliableMode").onchange = () => chrome.storage.sync.set({ reliableMode: $("reliableMode").checked });
 
   for (const k of ["skipSeconds", "minDuration"]) {
     $(k).value = String(s[k]);

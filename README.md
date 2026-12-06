@@ -15,7 +15,7 @@ A Chrome extension that floats your video in **Picture-in-Picture** when you swi
 - **Shortcut**: `Alt+P` toggles Picture-in-Picture (change it at `chrome://extensions/shortcuts`).
 - **Right-click menu**: right-click any video → *Picture-in-Picture*.
 - **Configurable skip**: back/forward buttons in the PiP window jump 5–30 seconds.
-- **Reliable mode** (off by default): opens PiP every time, even without a recent click on the page.
+- **Reliable mode** (on by default): opens PiP every time, even without a recent click on the page.
 
 ## Install (development)
 
@@ -38,7 +38,7 @@ This creates `dist/auto-video-pip-<version>.zip`, ready to upload to the Chrome 
 | Switch to another app | The extension opens PiP for the tab you left |
 | Come back | PiP closes and the video plays in the page |
 
-Chrome only allows a page to open PiP right after a user click. **Reliable mode** (off by default) uses the `debugger` permission to open PiP in the tab you just left, for a fraction of a second. Chrome shows a short "started debugging" bar while it does. Only users who turn it on ever see this bar.
+Chrome only allows a page to open PiP right after a user click. **Reliable mode** (on by default) uses the `debugger` permission to open PiP in the tab you just left, for a fraction of a second. Chrome shows a short "started debugging" bar while it does. Users can turn it off in the popup.
 
 ## Permissions
 
@@ -48,7 +48,7 @@ Chrome only allows a page to open PiP right after a user click. **Reliable mode*
 | `tabs` | Know which tab you left and which you came back to |
 | `storage` | Save your settings |
 | `contextMenus` | The right-click "Picture-in-Picture" item |
-| `debugger` | Reliable mode only (off by default): open PiP without a recent click |
+| `debugger` | Reliable mode (on by default, can be turned off): open PiP without a recent click |
 
 ## Privacy
 

@@ -1,7 +1,7 @@
 // Single controller: decides when to enter/exit PiP, following the popup settings.
 const DEFAULTS = {
   enabled: true, onTabSwitch: true, onAppSwitch: true, autoReturn: true,
-  keepPlaying: true, forceMode: false, skipSeconds: 10, blockedSites: [],
+  keepPlaying: true, reliableMode: true, skipSeconds: 10, blockedSites: [],
   minDuration: 0, ignoreMuted: false,
 };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -60,7 +60,7 @@ async function enter(tabId) {
     await pushCfg(tabId, s);
     await call(tabId, "__pipEnter"); // works when the page still has user activation
     await sleep(300);                 // ...or when Chrome's native auto-PiP kicks in
-    if (s.forceMode && (await call(tabId, "__pipCanEnter"))) {
+    if (s.reliableMode && (await call(tabId, "__pipCanEnter"))) {
       await withGesture(tabId, "window.__pipEnter && window.__pipEnter()");
     }
   } finally {
@@ -104,7 +104,7 @@ async function toggle(tabId, frameId) {
   if (!tabId) return;
   await pushCfg(tabId, await settings());
   const r = await call(tabId, "__pipToggle");
-  if (r === "blocked" && (await settings()).forceMode) await withGesture(tabId, "window.__pipToggle && window.__pipToggle()");
+  if (r === "blocked" && (await settings()).reliableMode) await withGesture(tabId, "window.__pipToggle && window.__pipToggle()");
 }
 chrome.runtime.onMessage.addListener((msg, _sender, reply) => {
   if (msg.type === "toggle") toggle(msg.tabId).then(() => reply(true));
