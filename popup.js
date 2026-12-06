@@ -1,10 +1,9 @@
 const DEFAULTS = {
   enabled: true, onTabSwitch: true, onAppSwitch: true, autoReturn: true,
-  keepPlaying: true, forceMode: true, skipSeconds: 10, blockedSites: [],
+  keepPlaying: true, forceMode: false, skipSeconds: 10, blockedSites: [],
   minDuration: 0, ignoreMuted: false,
 };
 const $ = (id) => document.getElementById(id);
-const DBG = { permissions: ["debugger"] };
 
 (async () => {
   const s = { ...DEFAULTS, ...(await chrome.storage.sync.get(DEFAULTS)) };
@@ -18,14 +17,8 @@ const DBG = { permissions: ["debugger"] };
     $(k).onchange = () => chrome.storage.sync.set({ [k]: $(k).checked }).then(refresh);
   }
 
-  // Force mode needs the optional "debugger" permission: ask for it when switched on.
-  $("forceMode").checked = s.forceMode && (await chrome.permissions.contains(DBG));
-  $("forceMode").onchange = async () => {
-    let on = $("forceMode").checked;
-    if (on) on = await chrome.permissions.request(DBG);
-    $("forceMode").checked = on;
-    chrome.storage.sync.set({ forceMode: on });
-  };
+  $("forceMode").checked = s.forceMode;
+  $("forceMode").onchange = () => chrome.storage.sync.set({ forceMode: $("forceMode").checked });
 
   for (const k of ["skipSeconds", "minDuration"]) {
     $(k).value = String(s[k]);

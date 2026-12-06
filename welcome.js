@@ -1,9 +1,7 @@
-const DBG = { permissions: ["debugger"] };
 const show = (on) => { document.getElementById("enable").hidden = on; document.getElementById("done").hidden = !on; };
 
-chrome.permissions.contains(DBG).then(show);
+chrome.storage.sync.get({ forceMode: false }).then((s) => show(s.forceMode));
 document.getElementById("enable").onclick = async () => {
-  const ok = await chrome.permissions.request(DBG);
-  if (ok) await chrome.storage.sync.set({ forceMode: true });
-  show(ok);
+  await chrome.storage.sync.set({ forceMode: true });
+  show(true);
 };

@@ -58,7 +58,7 @@ Automatically show the playing video in Picture-in-Picture when the user leaves 
 - `storage`: Save the user's settings (toggles, filters, disabled sites).
 - `contextMenus`: Adds a "Picture-in-Picture" item when right-clicking a video.
 - Host permission `<all_urls>`: Videos can be on any website; the script only looks for `<video>` elements and never reads or sends page content.
-- `debugger` (optional, off until the user enables it): Chrome requires a user gesture to open PiP. When the user turns on "Reliable mode", the extension attaches for a moment to the tab the user just left only to start Picture-in-Picture with a gesture, then detaches immediately. It does not read network traffic or page data.
+- `debugger`: Used only when the user turns on "Reliable mode", which is off by default. Chrome requires a user gesture to open PiP. When the user turns on "Reliable mode", the extension attaches for a moment to the tab the user just left only to start Picture-in-Picture with a gesture, then detaches immediately. It does not read network traffic or page data.
 
 **Remote code:** No, I am not using remote code.
 
@@ -68,4 +68,4 @@ Automatically show the playing video in Picture-in-Picture when the user leaves 
 `https://github.com/irumvag/auto-video-pip/blob/main/PRIVACY.md`
 
 ## Notes for review (optional field)
-To test: open any YouTube video, press play, then switch to another tab. The video appears in Picture-in-Picture. Switch back and it returns to the page. Reliable mode is optional and requested at runtime from the welcome page or popup.
+To test: open any YouTube video, press play, then switch to another tab. The video appears in Picture-in-Picture. Switch back and it returns to the page. Reliable mode is off by default; it can be turned on from the welcome page or popup.

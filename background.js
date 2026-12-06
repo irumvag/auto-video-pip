@@ -1,7 +1,7 @@
 // Single controller: decides when to enter/exit PiP, following the popup settings.
 const DEFAULTS = {
   enabled: true, onTabSwitch: true, onAppSwitch: true, autoReturn: true,
-  keepPlaying: true, forceMode: true, skipSeconds: 10, blockedSites: [],
+  keepPlaying: true, forceMode: false, skipSeconds: 10, blockedSites: [],
   minDuration: 0, ignoreMuted: false,
 };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -29,10 +29,8 @@ async function allowedOn(tabId, s) {
 }
 
 // Force mode: run code in the page with a "user gesture" (needed to open PiP from a hidden page).
-// Uses the optional "debugger" permission, which the user grants from the popup or welcome page.
-const hasDebugger = () => chrome.permissions.contains({ permissions: ["debugger"] });
+// Only used when the user turns on Force mode (off by default).
 async function withGesture(tabId, expression) {
-  if (!(await hasDebugger())) return;
   const t = { tabId };
   try {
     await chrome.debugger.attach(t, "1.3");
@@ -106,7 +104,7 @@ async function toggle(tabId, frameId) {
   if (!tabId) return;
   await pushCfg(tabId, await settings());
   const r = await call(tabId, "__pipToggle");
-  if (r === "blocked") await withGesture(tabId, "window.__pipToggle && window.__pipToggle()");
+  if (r === "blocked" && (await settings()).forceMode) await withGesture(tabId, "window.__pipToggle && window.__pipToggle()");
 }
 chrome.runtime.onMessage.addListener((msg, _sender, reply) => {
   if (msg.type === "toggle") toggle(msg.tabId).then(() => reply(true));
