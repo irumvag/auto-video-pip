@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Welcome to Auto Video PiP</title>
+<link rel="stylesheet" href="welcome.css">
+</head>
+<body>
+  <main>
+    <img src="icons/icon128.png" alt="" width="84" height="84">
+    <h1>Auto Video PiP is ready</h1>
+    <p class="lead">Play any video, then switch tabs or apps. It floats in Picture-in-Picture and comes back when you return.</p>
+
+    <section class="card">
+      <h2>One more step for best results</h2>
+      <p>Chrome only lets a page open Picture-in-Picture right after you click on it. <b>Reliable mode</b> lets the extension open it every time, even if you haven't touched the page for a while.</p>
+      <p class="note">Chrome will ask to allow the <i>debugger</i> permission. It's used only to open Picture-in-Picture in the tab you just left; Chrome briefly shows a bar while it does. Nothing is read, recorded or sent anywhere. You can turn it off any time in the popup.</p>
+      <button id="enable">Turn on Reliable mode</button>
+      <span id="done" hidden>✓ Reliable mode is on</span>
+    </section>
+
+    <section class="grid">
+      <div><b>Switch tabs</b><span>Video pops out automatically</span></div>
+      <div><b>Switch apps</b><span>Keeps floating over other apps</span></div>
+      <div><b>Come back</b><span>Video returns to the page</span></div>
+      <div><b>Alt + P</b><span>Toggle Picture-in-Picture any time</span></div>
+      <div><b>Right-click a video</b><span>Choose “Picture-in-Picture”</span></div>
+      <div><b>Toolbar icon</b><span>Settings, filters and per-site control</span></div>
+    </section>
+  </main>
+  <script src="welcome.js"></script>
+</body>
+</html>
