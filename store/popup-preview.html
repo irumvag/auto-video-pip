@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Auto Video PiP</title>
+<link rel="stylesheet" href="../popup.css">
+</head>
+<body>
+  <header>
+    <img src="../icons/icon48.png" alt="">
+    <div>
+      <h1>Auto Video PiP</h1>
+      <p id="status">Checking this tab…</p>
+    </div>
+    <label class="switch big" title="Turn the extension on or off">
+      <input type="checkbox" id="enabled"><span></span>
+    </label>
+  </header>
+
+  <p class="about">Play a video, then switch tabs or apps: it floats on top automatically and returns when you come back. Choose below how it behaves.</p>
+
+  <button id="toggleNow" class="primary">Picture-in-Picture now <kbd>Alt+P</kbd></button>
+
+  <section id="opts">
+    <h2>Automatic</h2>
+    <label class="row"><span><b>Leaving the tab</b><small>Pop out when you switch to another tab</small></span>
+      <span class="switch"><input type="checkbox" id="onTabSwitch"><span></span></span></label>
+    <label class="row"><span><b>Switching apps</b><small>Pop out when you leave Chrome</small></span>
+      <span class="switch"><input type="checkbox" id="onAppSwitch"><span></span></span></label>
+    <label class="row"><span><b>Return automatically</b><small>Close PiP when you come back</small></span>
+      <span class="switch"><input type="checkbox" id="autoReturn"><span></span></span></label>
+    <label class="row"><span><b>Keep playing</b><small>Resume if the site pauses the video when you leave</small></span>
+      <span class="switch"><input type="checkbox" id="keepPlaying"><span></span></span></label>
+
+    <h2>Reliability</h2>
+    <label class="row"><span><b>Reliable mode</b><small>Opens every time, but Chrome briefly shows a “debugging” bar</small></span>
+      <span class="switch"><input type="checkbox" id="reliableMode"><span></span></span></label>
+
+    <h2>Filters</h2>
+    <label class="row"><span><b>Skip short videos</b><small>Don't pop out ads and short clips</small></span>
+      <select id="minDuration"><option value="0">Off</option><option value="15">&lt; 15s</option><option value="30">&lt; 30s</option><option value="60">&lt; 1 min</option></select></label>
+    <label class="row"><span><b>Ignore muted videos</b><small>Skip silent autoplay previews</small></span>
+      <span class="switch"><input type="checkbox" id="ignoreMuted"><span></span></span></label>
+
+    <h2>Controls</h2>
+    <label class="row"><span><b>Show skip buttons</b><small>Back / forward buttons in the PiP window</small></span>
+      <span class="switch"><input type="checkbox" id="showSkip"><span></span></span></label>
+    <label class="row"><span><b>Show restart / next</b><small>Restart the video or jump to the next one</small></span>
+      <span class="switch"><input type="checkbox" id="showTrack"><span></span></span></label>
+    <label class="row"><span><b>Skip length</b><small>Seconds for back / forward in PiP</small></span>
+      <select id="skipSeconds"><option>5</option><option>10</option><option>15</option><option>30</option></select></label>
+
+    <h2>This site</h2>
+    <label class="row"><span><b id="host">—</b><small>Allow auto PiP on this site</small></span>
+      <span class="switch"><input type="checkbox" id="siteAllowed"><span></span></span></label>
+  </section>
+
+  <script>
+window.chrome = {
+  storage: { sync: { get: async (d) => d, set: async () => {} } },
+  tabs: { query: async () => [{ id: 1, url: "https://www.youtube.com/watch" }] },
+  scripting: { executeScript: async () => [{ result: { n: 1, pip: false } }] },
+  runtime: { sendMessage: async () => {} },
+};
+</script>
+<script src="../popup.js"></script>
+</body>
+</html>

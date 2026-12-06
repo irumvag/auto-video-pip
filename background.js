@@ -28,8 +28,8 @@ async function allowedOn(tabId, s) {
   } catch (e) { return false; }
 }
 
-// Force mode: run code in the page with a "user gesture" (needed to open PiP from a hidden page).
-// Only used when the user turns on Force mode (off by default).
+// Reliable mode: run code in the page with a "user gesture" (needed to open PiP from a hidden page).
+// On by default; users can turn it off in the popup.
 async function withGesture(tabId, expression) {
   const t = { tabId };
   try {
@@ -101,7 +101,7 @@ chrome.windows.onFocusChanged.addListener(async (winId) => {
 });
 
 // Manual toggle (popup button / Alt+P / right-click menu)
-async function toggle(tabId, frameId) {
+async function toggle(tabId) {
   if (!tabId) return;
   await pushCfg(tabId, await settings());
   const r = await call(tabId, "__pipToggle");

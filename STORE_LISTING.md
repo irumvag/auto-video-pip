@@ -31,7 +31,7 @@ Keep watching while you work. Auto Video PiP pops the video you're watching into
 • Turn it off for any website with one switch
 • Alt+P toggles Picture-in-Picture anywhere
 • Right-click any video → "Picture-in-Picture"
-• Choose how far the PiP skip buttons jump (5–30 s)
+• Choose which buttons show in the PiP window and how far skip jumps (5–30 s)
 • Optional Reliable mode: opens PiP every time
 
 ★ PRIVATE BY DESIGN
@@ -44,7 +44,8 @@ Works with YouTube, Facebook, Vimeo, Twitch, news sites and most other HTML5 vid
 | Asset | Size | File |
 |---|---|---|
 | Store icon | 128×128 | `icons/icon128.png` |
-| Screenshot(s) | 1280×800 | `store/screenshot-1.png` |
+| Screenshot 1 | 1280×800 | `store/screenshot-1.png` |
+| Screenshot 2 | 1280×800 | `store/screenshot-2.png` |
 | Small promo tile | 440×280 | `store/promo-small.png` |
 
 ## Privacy practices tab

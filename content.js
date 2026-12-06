@@ -88,10 +88,8 @@
     set("seekbackward", c.showSkip === false ? null : () => { const v = cur(); if (v) v.currentTime = Math.max(0, v.currentTime - step()); });
     set("seekforward", c.showSkip === false ? null : () => { const v = cur(); if (v) v.currentTime += step(); });
     // Restart / next buttons (user's choice). "Next" jumps to the end so the site plays its next video.
-    if (c.showTrack) {
-      set("previoustrack", () => { const v = cur(); if (v) v.currentTime = 0; });
-      set("nexttrack", () => { const v = cur(); if (v && isFinite(v.duration)) v.currentTime = v.duration - 0.1; });
-    }
+    set("previoustrack", c.showTrack ? () => { const v = cur(); if (v) v.currentTime = 0; } : null);
+    set("nexttrack", c.showTrack ? () => { const v = cur(); if (v && isFinite(v.duration)) v.currentTime = v.duration - 0.1; } : null);
   };
   registerAll();
   document.addEventListener("playing", registerAll, true);
