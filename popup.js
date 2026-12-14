@@ -39,7 +39,8 @@ const $ = (id) => document.getElementById(id);
   refresh();
 
   const { last } = await chrome.storage.session.get("last");
-  if (last) { $("last").textContent = "Last switch: " + last; $("last").hidden = false; }
+  $("last").textContent = "Last switch: " + (last || "none recorded yet");
+  $("last").hidden = false;
 
   // Status line: is there a video here? Checks every frame, including embedded players.
   const st = $("status");
@@ -63,6 +64,7 @@ const $ = (id) => document.getElementById(id);
     else if (n) { st.textContent = `Ready · ${n} video${n > 1 ? "s" : ""} found`; st.className = "on"; }
     else st.textContent = "No video yet: press play, then reopen";
   } catch (e) {
-    st.textContent = "Not available on this page";
+    // Show Chrome's own reason and which page it was, so problems can be reported.
+    st.textContent = `Can't read ${host || tab.url?.split(":")[0] || "this page"}: ${e.message}`;
   }
 })();
