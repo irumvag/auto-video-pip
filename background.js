@@ -3,7 +3,7 @@
 const DEFAULTS = {
   enabled: true, onTabSwitch: true, onAppSwitch: true, autoReturn: true,
   keepPlaying: true, skipSeconds: 10, blockedSites: [],
-  minDuration: 0, ignoreMuted: false, showSkip: true, showTrack: false,
+  minDuration: 0, ignoreMuted: false, showSkip: true, showTrack: false, embedMode: false,
 };
 const settings = () => chrome.storage.sync.get(DEFAULTS);
 
@@ -35,6 +35,59 @@ const pushCfg = (tabId, s) => call(tabId, "__pipSetCfg", {
   showSkip: s.showSkip, showTrack: s.showTrack,
 });
 
+// Embedded players (video in an iframe): Chrome's auto-PiP doesn't start there, and a hidden
+// page has no "user gesture". Only if the user turned on "Embedded players", briefly attach the
+// debugger to start PiP inside the frame that holds the video, then detach.
+async function enterEmbedded(tabId) {
+  const root = { tabId };
+  const contexts = []; // one entry per frame: { target, id }
+  const send = (target, method, params) => chrome.debugger.sendCommand(target, method, params);
+  const autoAttach = { autoAttach: true, waitForDebuggerOnStart: false, flatten: true };
+  const onEvent = (source, method, params) => {
+    if (source.tabId !== tabId) return;
+    if (method === "Runtime.executionContextCreated" && params.context.auxData?.isDefault) {
+      contexts.push({ target: source, id: params.context.id });
+    } else if (method === "Target.attachedToTarget") {
+      // a frame from another site runs in its own process: attach to it as well
+      const child = { tabId, sessionId: params.sessionId };
+      send(child, "Runtime.enable").catch(() => {});
+      send(child, "Target.setAutoAttach", autoAttach).catch(() => {});
+    }
+  };
+  chrome.debugger.onEvent.addListener(onEvent);
+  let attached = false;
+  try {
+    await chrome.debugger.attach(root, "1.3");
+    attached = true;
+    await send(root, "Runtime.enable");
+    await send(root, "Target.setAutoAttach", autoAttach);
+    await new Promise((r) => setTimeout(r, 300)); // let the frames report in
+    for (const c of contexts) {
+      const r = await send(c.target, "Runtime.evaluate", {
+        expression: "window.__pipEnter ? window.__pipEnter() : null",
+        contextId: c.id, userGesture: true, awaitPromise: true, returnByValue: true,
+      }).catch(() => null);
+      if (r?.result?.value === "ok") break;
+    }
+  } catch (e) {
+    console.warn("embedded player PiP failed", e);
+  } finally {
+    chrome.debugger.onEvent.removeListener(onEvent);
+    if (attached) await chrome.debugger.detach(root).catch(() => {});
+  }
+}
+
+async function frames(tabId, fn) {
+  try {
+    return await chrome.scripting.executeScript({
+      target: { tabId, allFrames: true }, world: "MAIN",
+      func: (n) => (window[n] ? window[n]() : null), args: [fn],
+    });
+  } catch (e) { return []; }
+}
+
+const busy = new Set();
+
 // Extra attempt when leaving a tab (Chrome's own auto-PiP usually gets there first).
 // Never when the window or the video is full screen.
 async function enter(tabId, windowId) {
@@ -45,8 +98,19 @@ async function enter(tabId, windowId) {
     const win = await chrome.windows.get(windowId);
     if (win.state === "fullscreen") return;
   } catch (e) {}
-  await pushCfg(tabId, s);
-  await call(tabId, "__pipEnter");
+  if (busy.has(tabId)) return;
+  busy.add(tabId);
+  try {
+    await pushCfg(tabId, s);
+    if ((await call(tabId, "__pipFullscreen")).includes(true)) return;
+    await call(tabId, "__pipEnter");
+    if (!s.embedMode) return;
+    await new Promise((r) => setTimeout(r, 300)); // give Chrome's own auto-PiP a chance
+    const state = await frames(tabId, "__pipCanEnter");
+    if (state.some((f) => f.frameId !== 0 && f.result === true)) await enterEmbedded(tabId);
+  } finally {
+    busy.delete(tabId);
+  }
 }
 
 async function exit(tabId) {

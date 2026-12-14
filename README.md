@@ -43,6 +43,8 @@ This creates `dist/auto-video-pip-<version>.zip`, ready to upload to the Chrome 
 Chrome's own automatic Picture-in-Picture opens the video when you leave the tab. The extension makes sure every video (including ones inside iframes and shadow DOM) is registered, brings it back when you return, and adds the shortcut, right-click menu and settings. If PiP doesn't open, check `chrome://settings/content/autoPictureInPicture`. Requires Chrome 134 or newer.
 
 
+**Embedded players:** Chrome's auto-PiP doesn't start for videos inside another site's player. Turn on "Auto PiP in embedded players" in the popup to have the extension start it. Chrome shows a short "debugging" bar while it does.
+
 ## Permissions
 
 | Permission | Why |
@@ -51,6 +53,7 @@ Chrome's own automatic Picture-in-Picture opens the video when you leave the tab
 | `tabs` | Know which tab you left and which you came back to |
 | `storage` | Save your settings |
 | `contextMenus` | The right-click "Picture-in-Picture" item |
+| `debugger` | Only for "Auto PiP in embedded players" (off by default): start PiP inside an embedded player |
 
 ## Privacy
 

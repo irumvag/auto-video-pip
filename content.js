@@ -73,6 +73,7 @@
     return "ok";
   }
   window.__pipEnter = enter;
+  window.__pipFullscreen = inFullscreen;
 
   window.__pipExit = () => {
     if (document.pictureInPictureElement) return document.exitPictureInPicture().catch(() => {});

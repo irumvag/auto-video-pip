@@ -3,7 +3,7 @@
 Everything to paste into the [Developer Dashboard](https://chrome.google.com/webstore/devconsole).
 
 ## Package
-Run `./scripts/package.sh` and upload `dist/auto-video-pip-1.0.1.zip`.
+Run `./scripts/package.sh` and upload `dist/auto-video-pip-1.0.2.zip`.
 
 ## Store listing
 
@@ -33,6 +33,9 @@ Keep watching while you work. Auto Video PiP pops the video you're watching into
 • Right-click any video → "Picture-in-Picture"
 • Choose which buttons show in the PiP window and how far skip jumps (5–30 s)
 
+★ EMBEDDED PLAYERS
+Some sites play video inside another site's player. Turn on "Auto PiP in embedded players" for those; Chrome briefly shows a "debugging" bar while PiP starts.
+
 ★ PRIVATE BY DESIGN
 No accounts, no tracking, no analytics, no network requests. Your settings stay in your browser.
 
@@ -56,6 +59,7 @@ Automatically show the playing video in Picture-in-Picture when the user leaves 
 - `scripting`: Run a small script in the page to find the playing video and call the standard Picture-in-Picture API on it.
 - `tabs`: Detect which tab the user left and which they returned to, so PiP opens and closes at the right time.
 - `storage`: Save the user's settings (toggles, filters, disabled sites).
+- `debugger`: Used only when the user turns on "Auto PiP in embedded players" (off by default). Chrome's automatic Picture-in-Picture does not start for a video inside an embedded frame, and a user gesture is required. The extension attaches for a moment to the tab the user just left, calls the Picture-in-Picture API in the video frame, and detaches immediately. It does not read network traffic or page data.
 - `contextMenus`: Adds a "Picture-in-Picture" item when right-clicking a video.
 - Host permission `<all_urls>`: Videos can be on any website; the script only looks for `<video>` elements and never reads or sends page content.
 
