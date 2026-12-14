@@ -3,7 +3,7 @@
 Everything to paste into the [Developer Dashboard](https://chrome.google.com/webstore/devconsole).
 
 ## Package
-Run `./scripts/package.sh` and upload `dist/auto-video-pip-1.0.2.zip`.
+Run `./scripts/package.sh` and upload `dist/auto-video-pip-1.0.1.zip`.
 
 ## Store listing
 

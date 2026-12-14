@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Auto Video PiP",
   "short_name": "Auto PiP",
-  "version": "1.0.2",
+  "version": "1.0.1",
   "description": "Video floats in Picture-in-Picture when you switch tabs or apps, and returns when you come back.",
   "homepage_url": "https://github.com/irumvag/auto-video-pip",
   "minimum_chrome_version": "134",
