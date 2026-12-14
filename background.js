@@ -150,6 +150,10 @@ async function toggle(tabId) {
   if (!tabId) return;
   await pushCfg(tabId, await settings());
   const results = await call(tabId, "__pipToggle");
+  // Embedded players refuse without a user gesture inside their frame.
+  if (results.includes("blocked") && !results.includes("ok") && (await settings()).embedMode) {
+    await enterEmbedded(tabId);
+  }
   return results.find((r) => r === "ok" || r === "exited");
 }
 chrome.runtime.onMessage.addListener((msg, _sender, reply) => {
