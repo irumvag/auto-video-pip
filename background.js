@@ -1,24 +1,25 @@
-// Single controller: decides when to enter/exit PiP, following the popup settings.
+// Chrome's built-in auto Picture-in-Picture opens the video when you leave a tab (see content.js).
+// This script brings it back when you return, runs the manual toggle, and holds the settings.
 const DEFAULTS = {
   enabled: true, onTabSwitch: true, onAppSwitch: true, autoReturn: true,
-  keepPlaying: true, reliableMode: true, skipSeconds: 10, blockedSites: [],
+  keepPlaying: true, skipSeconds: 10, blockedSites: [],
   minDuration: 0, ignoreMuted: false, showSkip: true, showTrack: false,
 };
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const settings = () => chrome.storage.sync.get(DEFAULTS);
 
 async function getState() { return chrome.storage.session.get(["active", "focusedWin"]); }
 async function saveState(patch) { return chrome.storage.session.set(patch); }
 
+// Run a page helper in every frame of the tab; returns the list of results.
 async function call(tabId, fn, arg) {
   try {
-    const [res] = await chrome.scripting.executeScript({
-      target: { tabId }, world: "MAIN",
+    const res = await chrome.scripting.executeScript({
+      target: { tabId, allFrames: true }, world: "MAIN",
       func: (n, a) => (window[n] ? window[n](a) : null),
       args: [fn, arg === undefined ? null : arg],
     });
-    return res && res.result;
-  } catch (e) { return null; }
+    return res.map((r) => r.result);
+  } catch (e) { return []; }
 }
 
 async function allowedOn(tabId, s) {
@@ -28,45 +29,24 @@ async function allowedOn(tabId, s) {
   } catch (e) { return false; }
 }
 
-// Reliable mode: run code in the page with a "user gesture" (needed to open PiP from a hidden page).
-// On by default; users can turn it off in the popup.
-async function withGesture(tabId, expression) {
-  const t = { tabId };
-  try {
-    await chrome.debugger.attach(t, "1.3");
-    const r = await chrome.debugger.sendCommand(t, "Runtime.evaluate", {
-      expression, userGesture: true, awaitPromise: true, returnByValue: true,
-    });
-    return r && r.result && r.result.value;
-  } catch (e) {
-    console.warn("gesture call failed", e);
-  } finally {
-    chrome.debugger.detach(t).catch(() => {});
-  }
-}
-
 const pushCfg = (tabId, s) => call(tabId, "__pipSetCfg", {
   keepPlaying: s.keepPlaying, skipSeconds: s.skipSeconds,
   minDuration: s.minDuration, ignoreMuted: s.ignoreMuted,
   showSkip: s.showSkip, showTrack: s.showTrack,
 });
 
-const busy = new Set();
-async function enter(tabId) {
-  if (!tabId || busy.has(tabId)) return;
+// Extra attempt when leaving a tab (Chrome's own auto-PiP usually gets there first).
+// Never when the window or the video is full screen.
+async function enter(tabId, windowId) {
+  if (!tabId) return;
   const s = await settings();
   if (!s.enabled || !(await allowedOn(tabId, s))) return;
-  busy.add(tabId);
   try {
-    await pushCfg(tabId, s);
-    await call(tabId, "__pipEnter"); // works when the page still has user activation
-    await sleep(300);                 // ...or when Chrome's native auto-PiP kicks in
-    if (s.reliableMode && (await call(tabId, "__pipCanEnter"))) {
-      await withGesture(tabId, "window.__pipEnter && window.__pipEnter()");
-    }
-  } finally {
-    busy.delete(tabId);
-  }
+    const win = await chrome.windows.get(windowId);
+    if (win.state === "fullscreen") return;
+  } catch (e) {}
+  await pushCfg(tabId, s);
+  await call(tabId, "__pipEnter");
 }
 
 async function exit(tabId) {
@@ -74,22 +54,23 @@ async function exit(tabId) {
   if (tabId && s.enabled && s.autoReturn) await call(tabId, "__pipExit");
 }
 
-// Tab switch
+// Tab switch: leaving a tab -> PiP; the tab you land on -> back in the page.
 chrome.tabs.onActivated.addListener(async ({ tabId, windowId }) => {
   const { active = {} } = await getState();
   const prev = active[windowId];
   active[windowId] = tabId;
   await saveState({ active });
   exit(tabId);
-  if (prev && prev !== tabId && (await settings()).onTabSwitch) enter(prev);
+  if (prev && prev !== tabId && (await settings()).onTabSwitch) enter(prev, windowId);
 });
 
-// App switch
+// Window focus: coming back to Chrome -> PiP closes. Pushing settings keeps pages up to date.
 chrome.windows.onFocusChanged.addListener(async (winId) => {
   const { active = {}, focusedWin } = await getState();
   await saveState({ focusedWin: winId });
   if (winId === chrome.windows.WINDOW_ID_NONE) {
-    if (focusedWin != null && focusedWin !== winId && (await settings()).onAppSwitch) enter(active[focusedWin]);
+    const prevWin = focusedWin;
+    if (prevWin != null && prevWin !== winId && (await settings()).onAppSwitch) enter(active[prevWin], prevWin);
     return;
   }
   const [tab] = await chrome.tabs.query({ active: true, windowId: winId });
@@ -104,8 +85,8 @@ chrome.windows.onFocusChanged.addListener(async (winId) => {
 async function toggle(tabId) {
   if (!tabId) return;
   await pushCfg(tabId, await settings());
-  const r = await call(tabId, "__pipToggle");
-  if (r === "blocked" && (await settings()).reliableMode) await withGesture(tabId, "window.__pipToggle && window.__pipToggle()");
+  const results = await call(tabId, "__pipToggle");
+  return results.find((r) => r === "ok" || r === "exited");
 }
 chrome.runtime.onMessage.addListener((msg, _sender, reply) => {
   if (msg.type === "toggle") toggle(msg.tabId).then(() => reply(true));
@@ -116,22 +97,24 @@ chrome.commands.onCommand.addListener(async (cmd) => {
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
   if (tab) toggle(tab.id);
 });
-
-// Right-click on a video -> "Picture-in-Picture"
 chrome.contextMenus.onClicked.addListener((info, tab) => {
   if (info.menuItemId === "pip-video" && tab) toggle(tab.id);
 });
 
-// Grey badge when turned off
+// Keep every open page's settings current as soon as the user changes them.
+chrome.storage.onChanged.addListener(async () => {
+  badge();
+  const s = await settings();
+  const tabs = await chrome.tabs.query({ url: ["http://*/*", "https://*/*"] });
+  tabs.forEach((t) => pushCfg(t.id, s));
+});
+
 async function badge() {
   const { enabled } = await settings();
   chrome.action.setBadgeText({ text: enabled ? "" : "OFF" });
   chrome.action.setBadgeBackgroundColor({ color: "#555" });
 }
-chrome.storage.onChanged.addListener(badge);
-chrome.runtime.onStartup.addListener(badge);
 
-// Remember which tab is active in each window, so the very first switch already works.
 async function seedActiveTabs() {
   const tabs = await chrome.tabs.query({ active: true });
   const active = {};
@@ -140,8 +123,7 @@ async function seedActiveTabs() {
   await saveState({ active, focusedWin: win ? win.id : null });
 }
 
-// Add the page script to tabs that were already open before install/update,
-// so users don't have to reload anything.
+// Add the page script to tabs that were open before install/update, so no reload is needed.
 async function injectIntoOpenTabs() {
   const tabs = await chrome.tabs.query({ url: ["http://*/*", "https://*/*"] });
   await Promise.all(tabs.map((t) =>
@@ -150,8 +132,7 @@ async function injectIntoOpenTabs() {
     }).catch(() => {})));
 }
 
-chrome.runtime.onStartup.addListener(seedActiveTabs);
-
+chrome.runtime.onStartup.addListener(() => { badge(); seedActiveTabs(); });
 chrome.runtime.onInstalled.addListener((details) => {
   badge();
   seedActiveTabs();

@@ -15,8 +15,8 @@ A Chrome extension that floats your video in **Picture-in-Picture** when you swi
 - **Shortcut**: `Alt+P` toggles Picture-in-Picture (change it at `chrome://extensions/shortcuts`).
 - **Right-click menu**: right-click any video → *Picture-in-Picture*.
 - **Choose your PiP buttons**: show or hide skip back/forward and restart/next, and pick the skip length (5–30 s).
+- **Uses Chrome's built-in auto Picture-in-Picture**: no extra permissions, never opens in full screen.
 - **Works right after install**: already-open tabs and playing videos are picked up, no reload needed.
-- **Reliable mode** (on by default): opens PiP every time, even without a recent click on the page.
 
 ## Install (development)
 
@@ -35,11 +35,13 @@ This creates `dist/auto-video-pip-<version>.zip`, ready to upload to the Chrome 
 
 | Situation | What happens |
 |---|---|
-| Switch to another tab | Chrome's built-in auto-PiP opens it; if Chrome doesn't, the extension does |
-| Switch to another app | The extension opens PiP for the tab you left |
+| Switch to another tab | Chrome's built-in auto-PiP opens it |
+| Switch to another app | Chrome's built-in auto-PiP opens it when it allows |
 | Come back | PiP closes and the video plays in the page |
+| Full screen | Nothing opens |
 
-Chrome only allows a page to open PiP right after a user click. **Reliable mode** (on by default) uses the `debugger` permission to open PiP in the tab you just left, for a fraction of a second. Chrome shows a short "started debugging" bar while it does. Users can turn it off in the popup.
+Chrome's own automatic Picture-in-Picture opens the video when you leave the tab. The extension makes sure every video (including ones inside iframes and shadow DOM) is registered, brings it back when you return, and adds the shortcut, right-click menu and settings. If PiP doesn't open, check `chrome://settings/content/autoPictureInPicture`. Requires Chrome 134 or newer.
+
 
 ## Permissions
 
@@ -49,7 +51,6 @@ Chrome only allows a page to open PiP right after a user click. **Reliable mode*
 | `tabs` | Know which tab you left and which you came back to |
 | `storage` | Save your settings |
 | `contextMenus` | The right-click "Picture-in-Picture" item |
-| `debugger` | Reliable mode (on by default, can be turned off): open PiP without a recent click |
 
 ## Privacy
 

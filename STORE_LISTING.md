@@ -3,7 +3,7 @@
 Everything to paste into the [Developer Dashboard](https://chrome.google.com/webstore/devconsole).
 
 ## Package
-Run `./scripts/package.sh` and upload `dist/auto-video-pip-1.0.0.zip`.
+Run `./scripts/package.sh` and upload `dist/auto-video-pip-1.0.1.zip`.
 
 ## Store listing
 
@@ -22,7 +22,7 @@ Keep watching while you work. Auto Video PiP pops the video you're watching into
 
 ★ WHAT IT DOES
 • Switch tabs → the video floats automatically
-• Switch to another app → it keeps floating on top
+• Switch to another app → it keeps floating on top (never in full screen)
 • Come back → the video returns to the page
 • Keeps playing even on sites that pause videos when you leave
 
@@ -32,7 +32,6 @@ Keep watching while you work. Auto Video PiP pops the video you're watching into
 • Alt+P toggles Picture-in-Picture anywhere
 • Right-click any video → "Picture-in-Picture"
 • Choose which buttons show in the PiP window and how far skip jumps (5–30 s)
-• Optional Reliable mode: opens PiP every time
 
 ★ PRIVATE BY DESIGN
 No accounts, no tracking, no analytics, no network requests. Your settings stay in your browser.
@@ -59,7 +58,6 @@ Automatically show the playing video in Picture-in-Picture when the user leaves 
 - `storage`: Save the user's settings (toggles, filters, disabled sites).
 - `contextMenus`: Adds a "Picture-in-Picture" item when right-clicking a video.
 - Host permission `<all_urls>`: Videos can be on any website; the script only looks for `<video>` elements and never reads or sends page content.
-- `debugger`: Used only when the user turns on "Reliable mode", which is on by default and can be turned off in the popup. Chrome requires a user gesture to open PiP. When the user turns on "Reliable mode", the extension attaches for a moment to the tab the user just left only to start Picture-in-Picture with a gesture, then detaches immediately. It does not read network traffic or page data.
 
 **Remote code:** No, I am not using remote code.
 
@@ -69,4 +67,4 @@ Automatically show the playing video in Picture-in-Picture when the user leaves 
 `https://github.com/irumvag/auto-video-pip/blob/main/PRIVACY.md`
 
 ## Notes for review (optional field)
-To test: open any YouTube video, press play, then switch to another tab. The video appears in Picture-in-Picture. Switch back and it returns to the page. Reliable mode can be turned off in the popup.
+To test: open any YouTube video, press play, then switch to another tab. The video appears in Picture-in-Picture. Switch back and it returns to the page. It needs Chrome 134 or newer; if PiP doesn't open, allow "Automatic picture-in-picture" at chrome://settings/content/autoPictureInPicture.

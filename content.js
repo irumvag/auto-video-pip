@@ -1,70 +1,78 @@
-// Page-side helpers only. All decisions (when to enter/exit) are made in background.js.
+// Page-side helpers. Chrome's own auto Picture-in-Picture calls the media-session
+// "enterpictureinpicture" handler below when you leave the tab; background.js only
+// brings the video back and handles the manual toggle.
 (() => {
   if (window.__autoPip) return;
   window.__autoPip = true;
 
-  let last = null;     // last video that played
-  let wantPip = false; // user was watching (not paused by the user)
+  const cfg = (window.__pipCfg = window.__pipCfg || {
+    keepPlaying: true, skipSeconds: 10, minDuration: 0, ignoreMuted: false, showSkip: true, showTrack: false,
+  });
+  window.__pipSetCfg = (c) => { Object.assign(cfg, c); registerAll(); };
 
-  const isVideo = (t) => t instanceof HTMLVideoElement;
-  // Only count pauses while the user is looking, so pauses sites do on tab-hide don't cancel PiP.
-  const looking = () => !document.hidden && document.hasFocus();
+  // ---- find every <video>, including inside open shadow roots --------------------
+  const roots = new Set([document]);
+  function scan(node) {
+    if (!node) return;
+    if (node.shadowRoot && !roots.has(node.shadowRoot)) { roots.add(node.shadowRoot); observe(node.shadowRoot); }
+    if (node.querySelectorAll) for (const el of node.querySelectorAll("*")) {
+      if (el.shadowRoot && !roots.has(el.shadowRoot)) { roots.add(el.shadowRoot); observe(el.shadowRoot); scan(el.shadowRoot); }
+    }
+  }
+  function observe(root) {
+    new MutationObserver((muts) => {
+      for (const m of muts) for (const n of m.addedNodes) if (n.nodeType === 1) scan(n);
+    }).observe(root, { childList: true, subtree: true });
+  }
+  observe(document);
+  scan(document);
 
-  document.addEventListener("play", (e) => {
-    if (!isVideo(e.target)) return;
-    last = e.target;
-    wantPip = true;
-  }, true);
-  document.addEventListener("pause", (e) => {
-    if (e.target === last && looking()) wantPip = false;
-  }, true);
-  document.addEventListener("ended", (e) => {
-    if (e.target === last) wantPip = false;
-  }, true);
-
-  // Injected into a page where a video is already playing (e.g. right after install)
-  for (const v of document.querySelectorAll("video")) {
-    if (!v.paused && !v.ended) { last = v; wantPip = true; break; }
+  function allVideos() {
+    const out = [];
+    for (const r of roots) if (r.querySelectorAll) out.push(...r.querySelectorAll("video"));
+    return out;
   }
 
+  // The video the user is watching: playing, has a picture, PiP not disabled; biggest first.
+  let userPaused = null;
   function pick() {
-    if (last && last.isConnected) return last;
-    const vids = [...document.querySelectorAll("video")].filter((v) => !v.paused && v.readyState > 1);
-    vids.sort((a, b) => b.clientWidth * b.clientHeight - a.clientWidth * a.clientHeight);
+    const vids = allVideos().filter((v) =>
+      !v.paused && !v.ended && v.readyState > 1 && v.videoWidth > 0 && v !== userPaused);
+    vids.sort((a, b) => (b.muted ? 0 : 1) - (a.muted ? 0 : 1) ||
+      b.clientWidth * b.clientHeight - a.clientWidth * a.clientHeight);
     return vids[0] || null;
   }
 
-  // Settings pushed in by background.js
-  window.__pipCfg = window.__pipCfg || { keepPlaying: true, skipSeconds: 10, minDuration: 0, ignoreMuted: false };
-  window.__pipSetCfg = (c) => { Object.assign(window.__pipCfg, c); registerAll(); };
+  // Only a pause while the user is looking counts as "user paused" (sites pause on tab hide).
+  const looking = () => !document.hidden && document.hasFocus();
+  window.addEventListener("pause", (e) => { if (looking() && e.target instanceof HTMLVideoElement) userPaused = e.target; }, true);
+  window.addEventListener("play", (e) => { if (e.target === userPaused) userPaused = null; registerAll(); }, true);
+  window.addEventListener("playing", registerAll, true);
+
+  const inFullscreen = () => !!document.fullscreenElement;
 
   // Filters: skip short clips/ads and (optionally) muted autoplay videos.
   function worthIt(v) {
-    const c = window.__pipCfg;
-    if (c.ignoreMuted && (v.muted || v.volume === 0)) return false;
-    if (c.minDuration && isFinite(v.duration) && v.duration < c.minDuration) return false;
+    if (cfg.ignoreMuted && (v.muted || v.volume === 0)) return false;
+    if (cfg.minDuration && isFinite(v.duration) && v.duration < cfg.minDuration) return false;
     return true;
   }
 
   window.__pipCanEnter = () => {
-    if (document.pictureInPictureElement || !wantPip) return false;
+    if (document.pictureInPictureElement || inFullscreen()) return false;
     const v = pick();
     return !!v && worthIt(v);
   };
 
-  // Remember the video the user right-clicked, for the context menu.
-  document.addEventListener("contextmenu", (e) => {
-    if (isVideo(e.target)) last = e.target;
-  }, true);
-
-  window.__pipEnter = async () => {
+  async function enter() {
     if (!window.__pipCanEnter()) return "skip";
     const v = pick();
     v.disablePictureInPicture = false;
     await v.requestPictureInPicture();
-    if (v.paused && window.__pipCfg.keepPlaying) v.play().catch(() => {}); // resume if the site paused it
+    if (v.paused && cfg.keepPlaying) v.play().catch(() => {});
     return "ok";
-  };
+  }
+  window.__pipEnter = enter;
 
   window.__pipExit = () => {
     if (document.pictureInPictureElement) return document.exitPictureInPicture().catch(() => {});
@@ -72,25 +80,34 @@
 
   window.__pipToggle = async () => {
     if (document.pictureInPictureElement) { await window.__pipExit(); return "exited"; }
-    const v = pick() || document.querySelector("video");
-    if (!v) return "novideo";
-    try { await v.requestPictureInPicture(); return "ok"; } catch (e) { return "blocked"; }
+    const menu = window.__pipMenuVideo; window.__pipMenuVideo = null;
+    const v = (menu && menu.isConnected && menu) || pick() || allVideos().find((x) => x.videoWidth > 0);
+    if (!v) return null; // nothing here (other frames may have it)
+    try { v.disablePictureInPicture = false; await v.requestPictureInPicture(); return "ok"; } catch (e) { return "blocked"; }
   };
 
-  // Chrome's native auto-PiP on tab switch (no banner). Background fills the gaps.
+  // Right-clicked video becomes the one the menu acts on.
+  window.addEventListener("contextmenu", (e) => {
+    const v = e.composedPath().find((n) => n instanceof HTMLVideoElement);
+    if (v) { userPaused = null; window.__pipMenuVideo = v; }
+  }, true);
+
+  // ---- Chrome's built-in auto-PiP + PiP window buttons ---------------------------
   const set = (a, h) => { try { navigator.mediaSession.setActionHandler(a, h); } catch (e) {} };
-  const registerAll = () => {
-    set("enterpictureinpicture", () => window.__pipEnter().catch(() => {}));
+  function registerAll() {
+    // Chrome calls this when you leave the tab. Never in full screen.
+    set("enterpictureinpicture", () => {
+      if (inFullscreen()) return;
+      return enter().catch(() => {});
+    });
     const cur = () => document.pictureInPictureElement || pick();
-    const step = () => window.__pipCfg.skipSeconds || 10;
-    const c = window.__pipCfg;
-    // Skip back / forward buttons (user's choice)
-    set("seekbackward", c.showSkip === false ? null : () => { const v = cur(); if (v) v.currentTime = Math.max(0, v.currentTime - step()); });
-    set("seekforward", c.showSkip === false ? null : () => { const v = cur(); if (v) v.currentTime += step(); });
-    // Restart / next buttons (user's choice). "Next" jumps to the end so the site plays its next video.
-    set("previoustrack", c.showTrack ? () => { const v = cur(); if (v) v.currentTime = 0; } : null);
-    set("nexttrack", c.showTrack ? () => { const v = cur(); if (v && isFinite(v.duration)) v.currentTime = v.duration - 0.1; } : null);
-  };
+    const step = () => cfg.skipSeconds || 10;
+    set("seekbackward", cfg.showSkip === false ? null : () => { const v = cur(); if (v) v.currentTime = Math.max(0, v.currentTime - step()); });
+    set("seekforward", cfg.showSkip === false ? null : () => { const v = cur(); if (v) v.currentTime += step(); });
+    set("previoustrack", cfg.showTrack ? () => { const v = cur(); if (v) v.currentTime = 0; } : null);
+    set("nexttrack", cfg.showTrack ? () => { const v = cur(); if (v && isFinite(v.duration)) v.currentTime = v.duration - 0.1; } : null);
+  }
   registerAll();
-  document.addEventListener("playing", registerAll, true);
+  // Sites sometimes replace the handler; keep ours in place while something is playing.
+  setInterval(() => { if (pick()) registerAll(); }, 3000);
 })();
