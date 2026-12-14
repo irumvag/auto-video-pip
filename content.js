@@ -35,19 +35,25 @@
 
   // The video the user is watching: playing, has a picture, PiP not disabled; biggest first.
   let userPaused = null;
+  let lastPlayed = null; // kept so a site that pauses on tab switch doesn't lose the video
   function pick() {
     const vids = allVideos().filter((v) =>
       !v.paused && !v.ended && v.readyState > 1 && v.videoWidth > 0 && v !== userPaused);
     vids.sort((a, b) => (b.muted ? 0 : 1) - (a.muted ? 0 : 1) ||
       b.clientWidth * b.clientHeight - a.clientWidth * a.clientHeight);
-    return vids[0] || null;
+    if (vids[0]) return vids[0];
+    const v = lastPlayed;
+    return v && v.isConnected && !v.ended && v !== userPaused && v.readyState > 1 && v.videoWidth > 0 ? v : null;
   }
 
   // Only a pause while the user is looking counts as "user paused" (sites pause on tab hide).
   const looking = () => !document.hidden && document.hasFocus();
   window.addEventListener("pause", (e) => { if (looking() && e.target instanceof HTMLVideoElement) userPaused = e.target; }, true);
   window.addEventListener("play", (e) => { if (e.target === userPaused) userPaused = null; registerAll(); }, true);
-  window.addEventListener("playing", registerAll, true);
+  window.addEventListener("playing", (e) => {
+    if (e.target instanceof HTMLVideoElement) lastPlayed = e.target;
+    registerAll();
+  }, true);
 
   const inFullscreen = () => !!document.fullscreenElement;
 
@@ -73,6 +79,7 @@
     return "ok";
   }
   window.__pipEnter = enter;
+  window.__pipActive = () => !!document.pictureInPictureElement;
   window.__pipFullscreen = inFullscreen;
 
   window.__pipExit = () => {

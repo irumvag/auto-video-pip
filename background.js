@@ -56,6 +56,7 @@ async function enterEmbedded(tabId) {
   };
   chrome.debugger.onEvent.addListener(onEvent);
   let attached = false;
+  let outcome = "no video playing in the player";
   try {
     await chrome.debugger.attach(root, "1.3");
     attached = true;
@@ -66,16 +67,23 @@ async function enterEmbedded(tabId) {
       const r = await send(c.target, "Runtime.evaluate", {
         expression: "window.__pipEnter ? window.__pipEnter() : null",
         contextId: c.id, userGesture: true, awaitPromise: true, returnByValue: true,
-      }).catch(() => null);
-      if (r?.result?.value === "ok") break;
+      }).catch((e) => ({ exceptionDetails: { exception: { description: e.message } } }));
+      if (r?.result?.value === "ok") { outcome = "ok"; break; }
+      const err = r?.exceptionDetails?.exception?.description;
+      if (err) outcome = err.split("\n")[0];
     }
   } catch (e) {
     console.warn("embedded player PiP failed", e);
+    outcome = e.message;
   } finally {
     chrome.debugger.onEvent.removeListener(onEvent);
     if (attached) await chrome.debugger.detach(root).catch(() => {});
   }
+  return outcome;
 }
+
+// Remember why the last automatic attempt did or didn't work; the popup shows it.
+const note = (text) => chrome.storage.session.set({ last: text });
 
 async function frames(tabId, fn) {
   try {
@@ -102,12 +110,17 @@ async function enter(tabId, windowId) {
   busy.add(tabId);
   try {
     await pushCfg(tabId, s);
-    if ((await call(tabId, "__pipFullscreen")).includes(true)) return;
+    if ((await call(tabId, "__pipFullscreen")).includes(true)) return note("not opened: full screen");
     await call(tabId, "__pipEnter");
-    if (!s.embedMode) return;
     await new Promise((r) => setTimeout(r, 300)); // give Chrome's own auto-PiP a chance
+    if ((await call(tabId, "__pipActive")).includes(true)) return note("opened");
     const state = await frames(tabId, "__pipCanEnter");
-    if (state.some((f) => f.frameId !== 0 && f.result === true)) await enterEmbedded(tabId);
+    const ready = state.filter((f) => f.result === true);
+    if (!ready.length) return note("not opened: no playing video was found when you left");
+    if (!ready.some((f) => f.frameId !== 0)) return note("not opened: Chrome did not allow it on this page");
+    if (!s.embedMode) return note("not opened: turn on Auto PiP in embedded players");
+    const outcome = await enterEmbedded(tabId);
+    await note(outcome === "ok" ? "opened" : "not opened: " + outcome);
   } finally {
     busy.delete(tabId);
   }

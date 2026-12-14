@@ -38,6 +38,9 @@ const $ = (id) => document.getElementById(id);
   function refresh() { document.body.classList.toggle("off", !$("enabled").checked); }
   refresh();
 
+  const { last } = await chrome.storage.session.get("last");
+  if (last) { $("last").textContent = "Last switch: " + last; $("last").hidden = false; }
+
   // Status line: is there a video here? Checks every frame, including embedded players.
   const st = $("status");
   try {
